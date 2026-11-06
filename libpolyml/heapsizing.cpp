@@ -106,6 +106,7 @@ HeapSizeParameters::HeapSizeParameters()
     allocationFailedBeforeLastMajorGC = false;
     minHeapSize = 0;
     maxHeapSize = 0; // Unlimited
+    maxStackSize = 0; // Set by SetHeapParameters
     lastFreeSpace = 0;
     pagingLimitSize = 0;
     highWaterMark = 0;
@@ -149,7 +150,7 @@ void HeapSizeParameters::SetHeapParameters(uintptr_t minsize, uintptr_t maxsize,
     maxHeapSize = K_to_words(maxsize);
     uintptr_t initialSize = K_to_words(initialsize);
 
-//   uintptr_t memsize = GetPhysicalMemorySize() / sizeof(PolyWord);
+    maxStackSize = maxHeapSize != 0 && maxHeapSize <= MAXIMUMADDRESS ? maxHeapSize : MAXIMUMADDRESS;
 
     // If no maximum is given default it to 80% of the physical memory.
     // This allows some space for the OS and other things.
