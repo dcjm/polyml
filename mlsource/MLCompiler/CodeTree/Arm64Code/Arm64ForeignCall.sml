@@ -70,10 +70,9 @@ struct
                 LoadNonAddr(X16, 0w1) ::
             [
                 StoreRegScaled{regT=X16, regN=X_MLAssemblyInt, unitOffset=exceptionPacketOffset, loadType=Load64},
-                (* Move X30 to X23, a callee-save register. *)
-                (* Note: maybe we should push X24 just in case this is the only
-                   reachable reference to the code. *)
-                LogicalShiftedReg{regN=XZero, regM=X_LinkReg, regD=X23, shift=ShiftNone, logOp=LogOr, opSize=OpSize64, setFlags=false},
+                (* Push the return address to the ML stack rather than keeping it in a callee-save
+                   register.  The RTS call may GC and this may be the only reference to the caller's code. *)
+                StoreRegUnscaled{loadType=Load64, unscaledType=PreIndex, regT=X_LinkReg, regN=X_MLStackPtr, byteOffset= ~8},
                 LoadAddr(X16, entryPointAddr) (* Load entry point *)
             ] @ indexToAbsoluteAddress(X16, X16) @
             [
@@ -101,7 +100,8 @@ struct
                 SetLabel noRTSException
             ] @
             [
-                BranchReg{regD=X23, brRegType=BRRReturn}
+                LoadRegUnscaled{regT=X_LinkReg, regN=X_MLStackPtr, byteOffset=8, loadType=Load64, unscaledType=PostIndex},
+                BranchReg{regD=X_LinkReg, brRegType=BRRReturn}
             ]
         val closure = makeConstantClosure()
         val () = generateFinalCode{instrs=instructions, name=functionName, parameters=debugSwitches, resultClosure=closure,
