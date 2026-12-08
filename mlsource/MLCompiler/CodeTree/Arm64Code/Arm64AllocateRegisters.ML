@@ -166,7 +166,15 @@ struct
                         reserveRegister(regNo packetReg, GenReg X0)
                 
                 |   BeginHandler { packetReg, ...} =>
-                        reserveRegister(regNo packetReg, GenReg X0)
+                    (
+                        reserveRegister(regNo packetReg, GenReg X0);
+                        (* An exception raised by the RTS, e.g. Interrupt from a stack or loop
+                           check, reaches the handler with every register restored except X30,
+                           which holds the return address of the RTS call.  A value live in the
+                           handler must not be in X30. *)
+                        List.app(fn i => addRealConflict(i, GenReg X30))
+                            (setToList passThrough @ setToList afterRemoveDests)
+                    )
                 
                 |   FunctionCall { dests, regArgs, saveRegs, ...} =>
                         (* This is only needed if we are saving the registers rather
